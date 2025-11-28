@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LLM Battle Arena - Evaluation Mode</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; background: #0d1117; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        .container { display: flex; height: 100%; flex-direction: column; }
+        
+        /* Control Bar */
+        .control-bar {
+            background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+            border-bottom: 2px solid #f0883e;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #c9d1d9;
+            flex-shrink: 0;
+        }
+        .control-bar h1 {
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #f0883e, #58a6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-right: 15px;
+        }
+        .control-bar label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8b949e;
+        }
+        .control-bar select, .control-bar input {
+            padding: 6px 10px;
+            font-size: 12px;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            background: #21262d;
+            color: #c9d1d9;
+            cursor: pointer;
+        }
+        .control-bar select:hover, .control-bar input:hover { border-color: #58a6ff; }
+        .control-bar input[type="number"] { width: 60px; }
+        .control-bar button {
+            padding: 8px 20px;
+            font-size: 12px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-eval { background: #f0883e; color: #0d1117; }
+        .btn-eval:hover { background: #ffa657; }
+        .btn-eval:disabled { background: #484f58; cursor: not-allowed; }
+        .btn-stop { background: #da3633; color: white; }
+        .btn-stop:hover { background: #f85149; }
+        .btn-back { background: #21262d; color: #c9d1d9; border: 1px solid #30363d !important; }
+        .btn-back:hover { background: #30363d; }
+        
+        /* Main Layout */
+        .main-content {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        /* Battle View */
+        .battle-view {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #30363d;
+        }
+        .battle-header {
+            padding: 10px 16px;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .battle-header h2 {
+            font-size: 14px;
+            color: #c9d1d9;
+        }
+        .battle-info {
+            font-size: 11px;
+            color: #8b949e;
+        }
+        .battle-frame {
+            flex: 1;
+            min-height: 0;
+        }
+        .battle-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+        
+        /* Results Panel */
+        .results-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0d1117;
+            min-width: 350px;
+            max-width: 450px;
+        }
+        .results-header {
+            padding: 12px 16px;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+        }
+        .results-header h2 {
+            font-size: 14px;
+            color: #c9d1d9;
+            margin-bottom: 8px;
+        }
+        
+        /* Score Display */
+        .score-display {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 16px;
+            background: #21262d;
+            border-radius: 6px;
+            margin: 12px 16px;
+        }
+        .score-team {
+            text-align: center;
+        }
+        .score-team .name {
+            font-size: 11px;
+            color: #8b949e;
+            margin-bottom: 4px;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .score-team .score {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        .score-team.model1 .score { color: #f0883e; }
+        .score-team.model2 .score { color: #58a6ff; }
+        .score-vs {
+            font-size: 14px;
+            color: #484f58;
+            font-weight: bold;
+        }
+        
+        /* Progress Bar */
+        .progress-container {
+            padding: 0 16px 12px;
+        }
+        .progress-bar {
+            height: 8px;
+            background: #21262d;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f0883e, #58a6ff);
+            transition: width 0.3s;
+        }
+        .progress-text {
+            font-size: 11px;
+            color: #8b949e;
+            margin-top: 6px;
+            text-align: center;
+        }
+        
+        /* Game Log */
+        .game-log {
+            flex: 1;
+            overflow: auto;
+            padding: 12px 16px;
+        }
+        .game-entry {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: #161b22;
+            border-radius: 4px;
+            border-left: 3px solid #30363d;
+            font-size: 11px;
+        }
+        .game-entry.model1 { border-left-color: #f0883e; }
+        .game-entry.model2 { border-left-color: #58a6ff; }
+        .game-entry .game-num {
+            color: #8b949e;
+            font-weight: bold;
+        }
+        .game-entry .winner {
+            color: #7ee787;
+            font-weight: bold;
+        }
+        .game-entry .turns {
+            color: #8b949e;
+        }
+        
+        /* Leaderboard */
+        .leaderboard {
+            border-top: 1px solid #30363d;
+            padding: 12px 16px;
+            max-height: 200px;
+            overflow: auto;
+        }
+        .leaderboard h3 {
+            font-size: 12px;
+            color: #8b949e;
+            margin-bottom: 10px;
+        }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 6px 8px;
+            text-align: left;
+        }
+        .leaderboard th {
+            color: #8b949e;
+            border-bottom: 1px solid #30363d;
+        }
+        .leaderboard td {
+            color: #c9d1d9;
+        }
+        .leaderboard tr:nth-child(even) td {
+            background: #161b22;
+        }
+        .leaderboard .rank { font-weight: bold; color: #ffa657; }
+        .leaderboard .elo { color: #7ee787; }
+        
+        /* Status indicator */
+        .status-bar {
+            padding: 8px 16px;
+            background: #21262d;
+            border-top: 1px solid #30363d;
+            font-size: 11px;
+            color: #8b949e;
+            text-align: center;
+        }
+        .status-bar.running {
+            background: #1c3b1c;
+            color: #7ee787;
+        }
+        .status-bar.stopped {
+            background: #3b1c1c;
+            color: #f85149;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="control-bar">
+            <h1>⚔️ LLM Evaluation Mode</h1>
+            
+            <label>Format:</label>
+            <select id="formatSelect">
+                <option value="gen9randomdoublesbattle" selected>Gen 9 Doubles</option>
+                <option value="gen9randombattle">Gen 9 Singles</option>
+                <option value="gen8randomdoublesbattle">Gen 8 Doubles</option>
+                <option value="gen8randombattle">Gen 8 Singles</option>
+            </select>
+            
+            <label>Model 1:</label>
+            <select id="model1Select">
+                <option value="ollama:mistral:7b-instruct" selected>🧠 Mistral 7B</option>
+                <option value="ollama:qwen2.5:1.5b">🚀 Qwen 1.5B</option>
+                <option value="ollama:qwen2.5:0.5b">Qwen 0.5B</option>
+                <option value="random">🎲 Random AI</option>
+                <option value="openai:gpt-4o">GPT-4o</option>
+                <option value="anthropic:claude-3-5-sonnet-20241022">Claude 3.5</option>
+            </select>
+            
+            <label>vs</label>
+            
+            <label>Model 2:</label>
+            <select id="model2Select">
+                <option value="random" selected>🎲 Random AI</option>
+                <option value="ollama:mistral:7b-instruct">🧠 Mistral 7B</option>
+                <option value="ollama:qwen2.5:1.5b">🚀 Qwen 1.5B</option>
+                <option value="ollama:qwen2.5:0.5b">Qwen 0.5B</option>
+                <option value="openai:gpt-4o">GPT-4o</option>
+                <option value="anthropic:claude-3-5-sonnet-20241022">Claude 3.5</option>
+            </select>
+            
+            <label>Games:</label>
+            <input type="number" id="numGames" value="10" min="1" max="100">
+            
+            <button id="startEval" class="btn-eval">▶ Run Evaluation</button>
+            <button id="stopEval" class="btn-stop" style="display:none;">⏹ Stop</button>
+            
+            <div style="flex:1;"></div>
+            
+            <button onclick="window.location.href='local-2p.html'" class="btn-back">← Back to Arena</button>
+        </div>
+        
+        <div class="main-content">
+            <!-- Battle View -->
+            <div class="battle-view">
+                <div class="battle-header">
+                    <h2>🎮 Live Battle View (10x Speed)</h2>
+                    <span class="battle-info" id="battleInfo">Waiting to start...</span>
+                </div>
+                <div class="battle-frame" style="position: relative;">
+                    <!-- P1's view (visible) -->
+                    <iframe id="battleFrame1" src="about:blank" style="width: 100%; height: 100%; border: none;"></iframe>
+                    <!-- P2's iframe (hidden, just for LLM control) -->
+                    <iframe id="battleFrame2" src="about:blank" style="position: absolute; left: -9999px; width: 1px; height: 1px;"></iframe>
+                </div>
+            </div>
+            
+            <!-- Results Panel -->
+            <div class="results-panel">
+                <div class="results-header">
+                    <h2>📊 Evaluation Results</h2>
+                </div>
+                
+                <div class="score-display">
+                    <div class="score-team model1">
+                        <div class="name" id="model1Name">Model 1</div>
+                        <div class="score" id="model1Score">0</div>
+                    </div>
+                    <div class="score-vs">VS</div>
+                    <div class="score-team model2">
+                        <div class="name" id="model2Name">Model 2</div>
+                        <div class="score" id="model2Score">0</div>
+                    </div>
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">0 / 10 games completed</div>
+                </div>
+                
+                <div class="game-log" id="gameLog">
+                    <!-- Game results will be added here -->
+                </div>
+                
+                <div class="leaderboard">
+                    <h3>🏆 ELO Leaderboard</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Model</th>
+                                <th>ELO</th>
+                                <th>Games</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <!-- Leaderboard rows will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="status-bar" id="statusBar">Ready to start evaluation</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // ELO SYSTEM
+        // ============================================================
+        
+        const STORAGE_KEY = 'llm_battle_arena_elo';
+        const K_FACTOR = 32;
+        
+        function loadRatings() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    return JSON.parse(stored);
+                } catch(e) {}
+            }
+            return {};
+        }
+        
+        function saveRatings(ratings) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(ratings));
+        }
+        
+        function getModelRating(modelId) {
+            const ratings = loadRatings();
+            if (!ratings[modelId]) {
+                ratings[modelId] = { rating: 1500, games: 0, wins: 0, losses: 0 };
+                saveRatings(ratings);
+            }
+            return ratings[modelId];
+        }
+        
+        function updateELO(model1Id, model2Id, model1Won) {
+            const ratings = loadRatings();
+            
+            if (!ratings[model1Id]) ratings[model1Id] = { rating: 1500, games: 0, wins: 0, losses: 0 };
+            if (!ratings[model2Id]) ratings[model2Id] = { rating: 1500, games: 0, wins: 0, losses: 0 };
+            
+            const r1 = ratings[model1Id].rating;
+            const r2 = ratings[model2Id].rating;
+            
+            // Expected scores
+            const e1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
+            const e2 = 1 - e1;
+            
+            // Actual scores
+            const s1 = model1Won ? 1 : 0;
+            const s2 = model1Won ? 0 : 1;
+            
+            // Update ratings
+            ratings[model1Id].rating = Math.round(r1 + K_FACTOR * (s1 - e1));
+            ratings[model2Id].rating = Math.round(r2 + K_FACTOR * (s2 - e2));
+            
+            // Update stats
+            ratings[model1Id].games++;
+            ratings[model2Id].games++;
+            if (model1Won) {
+                ratings[model1Id].wins++;
+                ratings[model2Id].losses++;
+            } else {
+                ratings[model2Id].wins++;
+                ratings[model1Id].losses++;
+            }
+            
+            saveRatings(ratings);
+            return ratings;
+        }
+        
+        function renderLeaderboard() {
+            const ratings = loadRatings();
+            const sorted = Object.entries(ratings)
+                .filter(([id, data]) => data.games > 0)
+                .sort((a, b) => b[1].rating - a[1].rating);
+            
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = sorted.map(([id, data], i) => `
+                <tr>
+                    <td class="rank">${i + 1}</td>
+                    <td>${formatModelName(id)}</td>
+                    <td class="elo">${data.rating}</td>
+                    <td>${data.games} (${data.wins}W/${data.losses}L)</td>
+                </tr>
+            `).join('');
+        }
+        
+        function formatModelName(id) {
+            if (id === 'random') return '🎲 Random';
+            if (id.startsWith('ollama:')) return '🧠 ' + id.split(':')[1];
+            if (id.startsWith('openai:')) return '🌐 ' + id.split(':')[1];
+            if (id.startsWith('anthropic:')) return '🌐 ' + id.split(':')[1];
+            return id;
+        }
+        
+        // ============================================================
+        // EVALUATION STATE
+        // ============================================================
+        
+        let evalState = {
+            running: false,
+            currentGame: 0,
+            totalGames: 10,
+            model1: null,
+            model2: null,
+            model1Wins: 0,
+            model2Wins: 0,
+            games: []
+        };
+        
+        // ============================================================
+        // UI UPDATES
+        // ============================================================
+        
+        function updateUI() {
+            document.getElementById('model1Name').textContent = formatModelName(evalState.model1 || 'Model 1');
+            document.getElementById('model2Name').textContent = formatModelName(evalState.model2 || 'Model 2');
+            document.getElementById('model1Score').textContent = evalState.model1Wins;
+            document.getElementById('model2Score').textContent = evalState.model2Wins;
+            
+            const progress = evalState.totalGames > 0 ? (evalState.currentGame / evalState.totalGames) * 100 : 0;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `${evalState.currentGame} / ${evalState.totalGames} games completed`;
+            
+            const statusBar = document.getElementById('statusBar');
+            if (evalState.running) {
+                statusBar.className = 'status-bar running';
+                statusBar.textContent = `Game ${evalState.currentGame + 1} in progress...`;
+            } else if (evalState.currentGame >= evalState.totalGames && evalState.totalGames > 0) {
+                statusBar.className = 'status-bar';
+                statusBar.textContent = `Evaluation complete! ${evalState.model1Wins > evalState.model2Wins ? formatModelName(evalState.model1) : formatModelName(evalState.model2)} wins!`;
+            } else {
+                statusBar.className = 'status-bar';
+                statusBar.textContent = 'Ready to start evaluation';
+            }
+        }
+        
+        function addGameResult(gameNum, winner, turns) {
+            const log = document.getElementById('gameLog');
+            const winnerClass = winner === 'model1' ? 'model1' : 'model2';
+            const winnerName = winner === 'model1' ? formatModelName(evalState.model1) : formatModelName(evalState.model2);
+            
+            const entry = document.createElement('div');
+            entry.className = 'game-entry ' + winnerClass;
+            entry.innerHTML = `
+                <span class="game-num">Game ${gameNum}</span> - 
+                <span class="winner">${winnerName}</span> wins 
+                <span class="turns">(${turns} turns)</span>
+            `;
+            log.insertBefore(entry, log.firstChild);
+        }
+        
+        // ============================================================
+        // BATTLE MANAGEMENT
+        // ============================================================
+        
+        let battleFrame1 = null;
+        let battleFrame2 = null;
+        let battleCheckInterval = null;
+        
+        function initBattleFrames() {
+            battleFrame1 = document.getElementById('battleFrame1');
+            battleFrame2 = document.getElementById('battleFrame2');
+            const timestamp = Date.now();
+            battleFrame1.src = `testclient.html?~~localhost:8000&player=1&eval=true&v=${timestamp}`;
+            battleFrame2.src = `testclient.html?~~localhost:8000&player=2&eval=true&v=${timestamp}`;
+        }
+        
+        function waitForFramesReady() {
+            return new Promise((resolve) => {
+                const check = setInterval(() => {
+                    try {
+                        const f1Ready = battleFrame1.contentWindow && 
+                            battleFrame1.contentWindow.app && 
+                            battleFrame1.contentWindow.app.socket &&
+                            battleFrame1.contentWindow.app.socket.readyState === 1;
+                        const f2Ready = battleFrame2.contentWindow && 
+                            battleFrame2.contentWindow.app && 
+                            battleFrame2.contentWindow.app.socket &&
+                            battleFrame2.contentWindow.app.socket.readyState === 1;
+                            
+                        if (f1Ready && f2Ready) {
+                            clearInterval(check);
+                            resolve();
+                        }
+                    } catch(e) {}
+                }, 200);
+                
+                // Timeout after 30 seconds
+                setTimeout(() => {
+                    clearInterval(check);
+                    resolve();
+                }, 30000);
+            });
+        }
+        
+        function startBattle(format) {
+            return new Promise((resolve, reject) => {
+                try {
+                    battleFrame1.contentWindow.app.send('/localbattle ' + format);
+                    
+                    // Wait for battle room to be created in both frames
+                    const checkBattle = setInterval(() => {
+                        try {
+                            let roomid = null;
+                            
+                            // Check frame 1
+                            const rooms1 = battleFrame1.contentWindow.app.rooms;
+                            for (const rid in rooms1) {
+                                if (rid.startsWith('battle-')) {
+                                    roomid = rid;
+                                    
+                                    // Set hyperfast speed on frame 1
+                                    const room = rooms1[rid];
+                                    if (room.battle) {
+                                        room.battle.messageShownTime = 1;
+                                        room.battle.messageFadeTime = 40;
+                                        if (room.battle.scene) {
+                                            room.battle.scene.updateAcceleration();
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                            
+                            // Also check and set speed on frame 2
+                            if (roomid) {
+                                const rooms2 = battleFrame2.contentWindow.app.rooms;
+                                if (rooms2[roomid] && rooms2[roomid].battle) {
+                                    rooms2[roomid].battle.messageShownTime = 1;
+                                    rooms2[roomid].battle.messageFadeTime = 40;
+                                    if (rooms2[roomid].battle.scene) {
+                                        rooms2[roomid].battle.scene.updateAcceleration();
+                                    }
+                                    
+                                    clearInterval(checkBattle);
+                                    resolve(roomid);
+                                    return;
+                                }
+                            }
+                        } catch(e) {}
+                    }, 200);
+                    
+                    // Timeout after 15 seconds
+                    setTimeout(() => {
+                        clearInterval(checkBattle);
+                        reject(new Error('Battle creation timeout'));
+                    }, 15000);
+                } catch(e) {
+                    reject(e);
+                }
+            });
+        }
+        
+        function waitForBattleEnd(roomid) {
+            return new Promise((resolve) => {
+                const startTime = Date.now();
+                battleCheckInterval = setInterval(() => {
+                    try {
+                        const room = battleFrame1.contentWindow.app.rooms[roomid];
+                        if (!room || !room.battle) {
+                            clearInterval(battleCheckInterval);
+                            resolve({ winner: null, turns: 0 });
+                            return;
+                        }
+                        
+                        // Check for battle end
+                        if (room.battle.ended) {
+                            clearInterval(battleCheckInterval);
+                            const winner = room.battle.winner;
+                            const turns = room.battle.turn;
+                            
+                            // Map winner to model
+                            let winnerModel = null;
+                            if (winner === 'Player 1' || winner === 'p1') {
+                                winnerModel = 'model1';
+                            } else if (winner === 'Player 2' || winner === 'p2') {
+                                winnerModel = 'model2';
+                            }
+                            
+                            resolve({ winner: winnerModel, turns: turns });
+                            return;
+                        }
+                        
+                        // Timeout after 10 minutes
+                        if (Date.now() - startTime > 600000) {
+                            clearInterval(battleCheckInterval);
+                            resolve({ winner: null, turns: room.battle.turn || 0 });
+                        }
+                    } catch(e) {}
+                }, 500);
+            });
+        }
+        
+        function closeBattle(roomid) {
+            try {
+                battleFrame1.contentWindow.app.leaveRoom(roomid);
+            } catch(e) {}
+            try {
+                battleFrame2.contentWindow.app.leaveRoom(roomid);
+            } catch(e) {}
+        }
+        
+        function setLLMPlayers(model1Type, model2Type) {
+            try {
+                if (battleFrame1.contentWindow.startLLMPlayer) {
+                    battleFrame1.contentWindow.startLLMPlayer(1, model1Type);
+                }
+            } catch(e) {
+                console.error('Failed to set LLM player 1:', e);
+            }
+            try {
+                if (battleFrame2.contentWindow.startLLMPlayer) {
+                    battleFrame2.contentWindow.startLLMPlayer(2, model2Type);
+                }
+            } catch(e) {
+                console.error('Failed to set LLM player 2:', e);
+            }
+        }
+        
+        // ============================================================
+        // EVALUATION RUNNER
+        // ============================================================
+        
+        async function runEvaluation() {
+            const model1 = document.getElementById('model1Select').value;
+            const model2 = document.getElementById('model2Select').value;
+            const numGames = parseInt(document.getElementById('numGames').value) || 10;
+            const format = document.getElementById('formatSelect').value;
+            
+            // Reset state
+            evalState = {
+                running: true,
+                currentGame: 0,
+                totalGames: numGames,
+                model1: model1,
+                model2: model2,
+                model1Wins: 0,
+                model2Wins: 0,
+                games: []
+            };
+            
+            // Update UI
+            document.getElementById('startEval').style.display = 'none';
+            document.getElementById('stopEval').style.display = 'inline-block';
+            document.getElementById('gameLog').innerHTML = '';
+            document.getElementById('battleInfo').textContent = 'Initializing...';
+            updateUI();
+            
+            // Initialize battle frames (one for each player)
+            initBattleFrames();
+            await waitForFramesReady();
+            
+            // Run games
+            for (let i = 0; i < numGames && evalState.running; i++) {
+                evalState.currentGame = i;
+                updateUI();
+                document.getElementById('battleInfo').textContent = `Game ${i + 1} of ${numGames}`;
+                
+                try {
+                    // Start battle
+                    const roomid = await startBattle(format);
+                    
+                    // Set LLM players for both sides
+                    setLLMPlayers(model1, model2);
+                    
+                    // Wait for battle to end
+                    const result = await waitForBattleEnd(roomid);
+                    
+                    // Record result
+                    if (result.winner === 'model1') {
+                        evalState.model1Wins++;
+                    } else if (result.winner === 'model2') {
+                        evalState.model2Wins++;
+                    }
+                    
+                    evalState.games.push({
+                        game: i + 1,
+                        winner: result.winner,
+                        turns: result.turns
+                    });
+                    
+                    // Update ELO
+                    if (result.winner) {
+                        updateELO(model1, model2, result.winner === 'model1');
+                        renderLeaderboard();
+                    }
+                    
+                    // Add to log
+                    if (result.winner) {
+                        addGameResult(i + 1, result.winner, result.turns);
+                    }
+                    
+                    // Close battle room
+                    closeBattle(roomid);
+                    
+                    // Brief pause between games
+                    await new Promise(r => setTimeout(r, 1000));
+                    
+                } catch(e) {
+                    console.error('Game error:', e);
+                    document.getElementById('battleInfo').textContent = `Error: ${e.message}`;
+                    await new Promise(r => setTimeout(r, 2000));
+                }
+            }
+            
+            // Evaluation complete
+            evalState.running = false;
+            evalState.currentGame = evalState.totalGames;
+            updateUI();
+            
+            document.getElementById('startEval').style.display = 'inline-block';
+            document.getElementById('stopEval').style.display = 'none';
+            document.getElementById('battleInfo').textContent = 'Evaluation complete!';
+        }
+        
+        function stopEvaluation() {
+            evalState.running = false;
+            if (battleCheckInterval) {
+                clearInterval(battleCheckInterval);
+            }
+            
+            document.getElementById('startEval').style.display = 'inline-block';
+            document.getElementById('stopEval').style.display = 'none';
+            
+            const statusBar = document.getElementById('statusBar');
+            statusBar.className = 'status-bar stopped';
+            statusBar.textContent = 'Evaluation stopped by user';
+        }
+        
+        // ============================================================
+        // EVENT HANDLERS
+        // ============================================================
+        
+        document.getElementById('startEval').addEventListener('click', runEvaluation);
+        document.getElementById('stopEval').addEventListener('click', stopEvaluation);
+        
+        // Initialize
+        renderLeaderboard();
+        updateUI();
+    </script>
+</body>
+</html>
+

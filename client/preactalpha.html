@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!--
+                      ,///////,
+      +#########+     ///////,
+   +###############+  ///////
+  +#################+,//////,
+ +###################,/////,
+ ########+   +########////
+                     ////,  PokemonShowdown.com
+ ########+   +########///
+ +###################+//
+  +#################+
+   +###############+
+      +#########+///////,
+                ///////,
+
+Viewing source? We're open source! Check us out on GitHub!
+https://github.com/smogon/pokemon-showdown
+https://github.com/smogon/pokemon-showdown-client (you are here)
+
+Also visit us in the Dev chatroom:
+https://psim.us/dev
+
+-->
+<html><head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0" />
+	<title>Showdown!</title>
+	<link rel="shortcut icon" href="favicon.ico" id="dynamic-favicon" />
+	<link rel="stylesheet" href="/style/battle.css?0.4822788505202098" />
+	<link rel="stylesheet" href="/style/client2.css?0.8545520770282979" />
+	<link rel="stylesheet" href="/style/teambuilder.css?0.3719805472337727" />
+	<meta name="robots" content="noindex" />
+	<meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+	<!--[if lte IE 8]><script>
+		window.Config = {"oldie": true};
+	</script><![endif]-->
+</head><body>
+	<div id="ps-frame">
+		<div id="header" class="header">
+			<div class="maintabbarbottom"></div>
+			<img class="logo" src="https://play.pokemonshowdown.com/favicon-256.png" alt="Pokémon Showdown! (beta)" width="50" height="50">
+		</div>
+		<div class="ps-room scrollable" id="room-">
+			<div class="mainmenu-mini-windows">
+				<div class="mini-window" data-roomid="news">
+					<h3 class="mini-window-header"><button class="closebutton" tabindex="-1" aria-label="Close"><i class="fa fa-times-circle"></i></button>News</h3>
+					<div id="room-news" class="mini-window-contents ps-room-light scrollable" style="height: auto;">
+						<div class="readable-bg">
+							<div class="newsentry"><h4>New updates</h4><p>The Preact alpha test client is very far along!</p><p>Other than the teambuilder, everything else should be ready.</p><p>&mdash;<strong>Zarel</strong> <small class="date">on Apr 9, 2025</small></p></div>
+							<div class="newsentry"><h4>Preact alpha</h4><p>Welcome to the Preact alpha test client!</p><p>Many parts are unimplemented and there may be bugs; we're using this page to test it.</p><p>&mdash;<strong>Zarel</strong> <small class="date">on Oct 16, 2018</small></p></div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="mainmenu">
+				<div id="loading-message" class="mainmessage">Loading... <noscript>FAILED<br /><br />Pok&eacute;mon Showdown requires JavaScript.</noscript></div>
+			</div>
+			<div class="mainmenufooter">
+				<small><a href="//pokemonshowdown.com/" target="_blank"><strong>Pok&eacute;mon Showdown</strong></a> | <a href="http://smogon.com/" target="_blank"><strong>Smogon</strong></a><br><a href="//pokemonshowdown.com/dex/" target="_blank">Pokédex</a> | <a href="//pokemonshowdown.com/replay/" target="_blank">Replays</a> | <a href="//pokemonshowdown.com/rules" target="_blank">Rules</a></small> | <small><a href="//pokemonshowdown.com/forums/" target="_blank">Forum</a></small>
+			</div>
+		</div>
+	</div>
+	<script>
+		function linkStyle(url) {
+			var linkEl = document.createElement('link');
+			linkEl.rel = 'stylesheet';
+			linkEl.href = url;
+			document.head.appendChild(linkEl);
+		}
+		linkStyle("/style/sim-types.css");
+		linkStyle("/style/utilichart.css?0.9151779933320727");
+		linkStyle("/style/battle-search.css?0.7079581023715749");
+		linkStyle("/style/font-awesome.css");
+	</script>
+	<script nomodule defer src="/js/lib/ps-polyfill.js"></script>
+	<script defer src="/config/config.js?a2811ca7"></script>
+	<script defer src="/js/client-core.js?0.9182578457875055"></script>
+	<!-- At this point, background and dark mode are loaded -->
+
+	<script defer src="/js/battle-dex-data.js?0.9589332771606971"></script>
+	<script defer src="/js/battle-dex.js?0.17196812592784672"></script>
+	<script defer src="/js/battle-teams.js?0.9581916538133739"></script>
+	<script defer src="/js/battle-text-parser.js?0.22868059750309566"></script>
+	<script defer src="/js/client-main.js?0.8818516945605961"></script>
+	<script nomodule defer src="/js/lib/sockjs-1.4.0-nwjsfix.min.js?0.24340938269547352"></script>
+	<script defer src="/js/client-connection.js?0.09567973387132045"></script>
+
+	<script defer src="/js/lib/preact.min.js?0.39244595279366346"></script>
+	<script defer src="/js/panels.js?0.27987399495905674"></script>
+	<script defer src="/js/panel-mainmenu.js?0.6910744398934707"></script>
+	<script defer src="/js/panel-rooms.js?0.4484452630907172"></script>
+	<script defer src="/js/panel-topbar.js?0.07725129364157013"></script>
+	<!-- at this point, the main view is loaded and usable -->
+
+	<script defer src="/js/lib/html-css-sanitizer-minified.js?0.23924128534628553"></script>
+	<script defer src="/src/battle-log-misc.js?0.6321638297181198"></script>
+	<script defer src="/js/server/chat-formatter.js?0.2128237088041136"></script>
+	<script defer src="/js/battle-log.js?0.3128245806945962"></script>
+
+	<script defer src="/js/miniedit.js?0.7454047020223433"></script>
+	<script defer src="/js/panel-chat-tournament.js?0.30684573961949146"></script>
+	<script defer src="/js/panel-chat.js?0.04655337133810078"></script>
+	<!-- at this point, chatrooms are usable -->
+
+	<script defer src="/js/panel-popups.js?0.649555550507996"></script>
+	<script defer src="/js/panel-page.js?0.4079712159886868"></script>
+	<script defer src="/js/panel-ladder.js?0.8748074698923838"></script>
+	<script defer src="/js/panel-resources.js?0.8581439760394429"></script>
+
+	<script defer src="/js/battle-sound.js"></script>
+	<script defer src="/js/lib/jquery-2.2.4.min.js"></script>
+	<script defer src="/data/graphics.js?0.8345687175069152"></script>
+	<script defer src="/data/text.js?0.3974930549939344"></script>
+	<script defer src="/data/text-afd.js?0.3737890645073385"></script>
+	<script defer src="/js/battle-tooltips.js?0.7903609202034243"></script>
+	<script defer src="/js/battle.js?0.7758633287067223"></script>
+	<script defer src="/js/battle-choices.js?0.7397465341126437"></script>
+	<script defer src="/js/panel-battle.js?0.6264561245364861"></script>
+
+	<script defer src="/data/pokedex.js?0.4064608165985286"></script>
+	<script defer src="/data/moves.js?0.17738543694571707"></script>
+	<script defer src="/data/items.js?0.6543825729191777"></script>
+	<script defer src="/data/abilities.js?0.5307335915036993"></script>
+	<script defer src="/data/search-index.js?0.6997076959736357"></script>
+	<script defer src="/data/teambuilder-tables.js?0.025010847765124078"></script>
+	<script defer src="/js/panel-teamdropdown.js?0.26241862327617604"></script>
+	<script defer src="/js/panel-teambuilder.js?0.053537521973806124"></script>
+	<script defer src="/js/battle-dex-search.js?0.951775638966476"></script>
+	<script defer src="/js/battle-searchresults.js?0.17813883141534936"></script>
+	<script defer src="/js/battle-team-editor.js?0.1810661481707012"></script>
+	<script defer src="/js/panel-teambuilder-team.js?0.4062358607767136"></script>
+
+	<script defer src="/data/pokedex-mini.js?0.30449056827359233"></script>
+	<script defer src="/data/pokedex-mini-bw.js?0.7025597811860598"></script>
+	<script defer src="/data/typechart.js?0.30445202619196277"></script>
+	<script defer src="/data/aliases.js?0.804404521258101"></script>
+	<script defer src="/js/lib/d3.v3.min.js"></script>
+	<script defer src="/js/lib/color-thief.min.js"></script>
+	<script defer src="/data/commands.js?0.7606606793834609"></script>
+
+	<script defer src="/js/client-endload.js?0.30135265106703435"></script>
+
+</body></html>

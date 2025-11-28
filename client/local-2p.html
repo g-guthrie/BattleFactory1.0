@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LLM Pokemon Battle Arena</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; background: #0d1117; }
+        .container { display: flex; height: 100%; flex-direction: column; }
+        
+        /* Control Bar */
+        .control-bar {
+            background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+            border-bottom: 2px solid #e94560;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            flex-shrink: 0;
+        }
+        .control-bar h1 {
+            font-size: 14px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #e94560, #58a6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-right: 10px;
+        }
+        .control-bar label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #8b949e;
+        }
+        .control-bar select {
+            padding: 5px 8px;
+            font-size: 11px;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            background: #21262d;
+            color: #c9d1d9;
+            cursor: pointer;
+        }
+        .control-bar select:hover { border-color: #58a6ff; }
+        .control-bar button {
+            padding: 6px 16px;
+            font-size: 11px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-start { background: #238636; color: white; }
+        .btn-start:hover { background: #2ea043; }
+        .btn-new { background: #1f6feb; color: white; }
+        .btn-new:hover { background: #388bfd; }
+        .btn-end { background: #da3633; color: white; }
+        .btn-end:hover { background: #f85149; }
+        
+        /* Main Layout - Two columns */
+        .main-content {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .player-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .player-column.p1 { border-right: 2px solid #e94560; }
+        .player-column.p2 { border-left: 2px solid #58a6ff; }
+        
+        /* Player Header */
+        .player-header {
+            padding: 6px 12px;
+            font-weight: bold;
+            text-align: center;
+            color: white;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .p1 .player-header { background: linear-gradient(90deg, #da3633, #f85149); }
+        .p2 .player-header { background: linear-gradient(90deg, #1f6feb, #58a6ff); }
+        .player-header .model-name {
+            font-size: 10px;
+            opacity: 0.9;
+            font-weight: normal;
+        }
+        
+        /* Battle iframe */
+        .battle-frame {
+            flex: 1;
+            min-height: 300px;
+        }
+        .battle-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+        
+        /* Debug Panel - Under each player */
+        .debug-panel {
+            height: 200px;
+            background: #0d1117;
+            border-top: 1px solid #30363d;
+            display: flex;
+            flex-direction: column;
+            font-family: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
+            font-size: 10px;
+        }
+        
+        .debug-tabs {
+            display: flex;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            flex-shrink: 0;
+        }
+        .debug-tab {
+            padding: 6px 12px;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 10px;
+            border-bottom: 2px solid transparent;
+        }
+        .debug-tab:hover { color: #c9d1d9; }
+        .debug-tab.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+        .p1 .debug-tab.active { color: #f85149; border-bottom-color: #f85149; }
+        
+        .debug-content {
+            flex: 1;
+            overflow: auto;
+            padding: 8px;
+        }
+        .debug-section { display: none; }
+        .debug-section.active { display: block; }
+        
+        /* Debug text styling */
+        .debug-text {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #8b949e;
+            line-height: 1.4;
+        }
+        .debug-text .label {
+            color: #58a6ff;
+            font-weight: bold;
+            display: block;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            background: none;
+            padding: 0;
+            text-align: left;
+            font-size: 10px;
+        }
+        .p1 .debug-text .label { color: #f85149; }
+        
+        .debug-text .prompt-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-left: 3px solid #238636;
+            padding: 8px;
+            margin: 4px 0;
+            color: #7ee787;
+            max-height: 150px;
+            overflow: auto;
+        }
+        .debug-text .response-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-left: 3px solid #d29922;
+            padding: 8px;
+            margin: 4px 0;
+            color: #e3b341;
+        }
+        .debug-text .action-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-left: 3px solid #a371f7;
+            padding: 8px;
+            margin: 4px 0;
+            color: #d2a8ff;
+        }
+        .debug-text .error-box {
+            background: #21262d;
+            border: 1px solid #f85149;
+            border-left: 3px solid #da3633;
+            padding: 8px;
+            margin: 4px 0;
+            color: #f85149;
+        }
+        .debug-text .status {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .debug-text .timestamp {
+            color: #484f58;
+            font-size: 9px;
+        }
+        
+        /* Divider */
+        .divider {
+            width: 4px;
+            background: linear-gradient(180deg, #e94560 0%, #58a6ff 100%);
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="control-bar">
+            <h1>🎮 LLM Battle Arena</h1>
+            
+            <label>Format:</label>
+            <select id="formatSelect">
+                <option value="gen9randomdoublesbattle" selected>Gen 9 Doubles</option>
+                <option value="gen9randombattle">Gen 9 Singles</option>
+                <option value="gen8randomdoublesbattle">Gen 8 Doubles</option>
+                <option value="gen8randombattle">Gen 8 Singles</option>
+            </select>
+            
+            <label>P1:</label>
+            <select id="p1Select">
+                <option value="human">Human</option>
+                <option value="random">Random AI</option>
+                <option value="ollama:mistral:7b-instruct" selected>🧠 Mistral 7B (best)</option>
+                <option value="ollama:qwen2.5:1.5b">🚀 Qwen 1.5B (fast)</option>
+                <option value="ollama:qwen2.5:0.5b">Qwen 0.5B (tiny)</option>
+                <option value="openai:gpt-4o">GPT-4o</option>
+                <option value="anthropic:claude-3-5-sonnet-20241022">Claude 3.5</option>
+            </select>
+            
+            <label>P2:</label>
+            <select id="p2Select">
+                <option value="human">Human</option>
+                <option value="random">Random AI</option>
+                <option value="ollama:mistral:7b-instruct" selected>🧠 Mistral 7B (best)</option>
+                <option value="ollama:qwen2.5:1.5b">🚀 Qwen 1.5B (fast)</option>
+                <option value="ollama:qwen2.5:0.5b">Qwen 0.5B (tiny)</option>
+                <option value="openai:gpt-4o">GPT-4o</option>
+                <option value="anthropic:claude-3-5-sonnet-20241022">Claude 3.5</option>
+            </select>
+            
+            <button id="startBattle" class="btn-start">▶ Start</button>
+            <button id="newBattle" class="btn-new">↻ New</button>
+            <button id="endBattle" class="btn-end">✕ End</button>
+            
+            <div style="flex:1;"></div>
+            
+            <button onclick="window.location.href='eval.html'" style="padding:6px 16px;font-size:11px;font-weight:bold;border:1px solid #f0883e;border-radius:4px;cursor:pointer;background:#21262d;color:#f0883e;">⚔️ Eval Mode</button>
+            
+            <!-- Model Loading Progress -->
+            <div id="modelProgress" style="display:none; flex:1; margin-left:20px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="flex:1; height:6px; background:#21262d; border-radius:3px; overflow:hidden;">
+                        <div id="progressBar" style="width:0%; height:100%; background:linear-gradient(90deg,#238636,#58a6ff); transition:width 0.3s;"></div>
+                    </div>
+                    <span id="progressText" style="font-size:10px; color:#8b949e; min-width:200px;"></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- Player 1 Column -->
+            <div class="player-column p1">
+                <div class="player-header">
+                    <span>PLAYER 1</span>
+                    <span class="model-name" id="p1ModelName">Human</span>
+                </div>
+                <div class="battle-frame">
+                    <iframe id="p1frame" src="testclient.html?~~localhost:8000&player=1&v=170"></iframe>
+                </div>
+                <div class="debug-panel">
+                    <div class="debug-tabs">
+                        <div class="debug-tab active" data-tab="transcript" data-player="1">Transcript</div>
+                        <div class="debug-tab" data-tab="state" data-player="1">Game State</div>
+                        <div class="debug-tab" data-tab="log" data-player="1">Log</div>
+                    </div>
+                    <div class="debug-content">
+                        <div id="p1-transcript" class="debug-section active">
+                            <div class="debug-text">
+                                <span class="status">Waiting for battle to start...</span>
+                            </div>
+                        </div>
+                        <div id="p1-state" class="debug-section">
+                            <div class="debug-text">
+                                <span class="status">No game state available</span>
+                            </div>
+                        </div>
+                        <div id="p1-log" class="debug-section">
+                            <div class="debug-text" id="p1-log-content">
+                                <span class="timestamp">[init]</span> Player 1 debug initialized
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <!-- Player 2 Column -->
+            <div class="player-column p2">
+                <div class="player-header">
+                    <span>PLAYER 2</span>
+                    <span class="model-name" id="p2ModelName">Human</span>
+                </div>
+                <div class="battle-frame">
+                    <iframe id="p2frame" src="testclient.html?~~localhost:8000&player=2&v=170"></iframe>
+                </div>
+                <div class="debug-panel">
+                    <div class="debug-tabs">
+                        <div class="debug-tab active" data-tab="transcript" data-player="2">Transcript</div>
+                        <div class="debug-tab" data-tab="state" data-player="2">Game State</div>
+                        <div class="debug-tab" data-tab="log" data-player="2">Log</div>
+                    </div>
+                    <div class="debug-content">
+                        <div id="p2-transcript" class="debug-section active">
+                            <div class="debug-text">
+                                <span class="status">Waiting for battle to start...</span>
+                            </div>
+                        </div>
+                        <div id="p2-state" class="debug-section">
+                            <div class="debug-text">
+                                <span class="status">No game state available</span>
+                            </div>
+                        </div>
+                        <div id="p2-log" class="debug-section">
+                            <div class="debug-text" id="p2-log-content">
+                                <span class="timestamp">[init]</span> Player 2 debug initialized
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // MODEL LOADING PROGRESS
+        // ============================================================
+        
+        window.updateModelProgress = function(progress, status) {
+            const progressDiv = document.getElementById('modelProgress');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            
+            if (progress > 0 && progress < 1) {
+                progressDiv.style.display = 'flex';
+                progressBar.style.width = (progress * 100) + '%';
+                progressText.textContent = status;
+            } else if (progress >= 1) {
+                progressDiv.style.display = 'flex';
+                progressBar.style.width = '100%';
+                progressText.textContent = '✓ ' + status;
+                // Hide after 3 seconds
+                setTimeout(() => {
+                    progressDiv.style.display = 'none';
+                }, 3000);
+            } else {
+                progressDiv.style.display = 'none';
+            }
+        };
+        
+        // ============================================================
+        // DEBUG PANEL FUNCTIONS
+        // ============================================================
+        
+        function getTimestamp() {
+            const now = new Date();
+            return now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Update the transcript panel for a player
+        function updateTranscript(player, data) {
+            const el = document.getElementById(`p${player}-transcript`);
+            if (!el) return;
+            
+            let html = '<div class="debug-text">';
+            html += `<span class="timestamp">[Turn ${data.turn || '?'} - ${getTimestamp()}]</span>\n`;
+            
+            if (data.prompt) {
+                html += '<span class="label">📤 PROMPT SENT TO MODEL:</span>';
+                html += `<div class="prompt-box">${escapeHtml(data.prompt)}</div>`;
+            }
+            
+            if (data.response) {
+                html += '<span class="label">📥 MODEL RESPONSE:</span>';
+                html += `<div class="response-box">${escapeHtml(data.response)}</div>`;
+            }
+            
+            if (data.actions) {
+                html += '<span class="label">🎯 PARSED ACTIONS:</span>';
+                html += `<div class="action-box">`;
+                html += `SLOT A: ${data.actions.slotA ? JSON.stringify(data.actions.slotA) : 'none'}\n`;
+                html += `SLOT B: ${data.actions.slotB ? JSON.stringify(data.actions.slotB) : 'none'}`;
+                html += `</div>`;
+            }
+            
+            if (data.error) {
+                html += '<span class="label">❌ ERROR:</span>';
+                html += `<div class="error-box">${escapeHtml(data.error)}</div>`;
+            }
+            
+            html += '</div>';
+            el.innerHTML = html;
+        }
+        
+        // Update the game state panel for a player
+        function updateGameState(player, state) {
+            const el = document.getElementById(`p${player}-state`);
+            if (!el) return;
+            
+            if (!state) {
+                el.innerHTML = '<div class="debug-text"><span class="status">No game state available</span></div>';
+                return;
+            }
+            
+            let html = '<div class="debug-text">';
+            html += `<span class="timestamp">[${getTimestamp()}]</span>\n`;
+            html += `<div class="prompt-box">${escapeHtml(JSON.stringify(state, null, 2))}</div>`;
+            html += '</div>';
+            el.innerHTML = html;
+        }
+        
+        // Add to the log panel for a player
+        function addLog(player, message, type = 'info') {
+            const el = document.getElementById(`p${player}-log-content`);
+            if (!el) return;
+            
+            const timestamp = `<span class="timestamp">[${getTimestamp()}]</span>`;
+            let formatted = escapeHtml(message);
+            
+            if (type === 'error') {
+                formatted = `<span style="color:#f85149">❌ ${formatted}</span>`;
+            } else if (type === 'action') {
+                formatted = `<span style="color:#a371f7">▶ ${formatted}</span>`;
+            } else if (type === 'success') {
+                formatted = `<span style="color:#7ee787">✓ ${formatted}</span>`;
+            }
+            
+            el.innerHTML += `\n${timestamp} ${formatted}`;
+            el.parentElement.scrollTop = el.parentElement.scrollHeight;
+        }
+        
+        // Expose to iframes
+        window.updateTranscript = updateTranscript;
+        window.updateGameState = updateGameState;
+        window.addLog = addLog;
+        
+        // Tab switching
+        document.querySelectorAll('.debug-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const player = this.dataset.player;
+                const tabName = this.dataset.tab;
+                
+                // Update active tab
+                this.parentElement.querySelectorAll('.debug-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Update active section
+                const panel = this.closest('.debug-panel');
+                panel.querySelectorAll('.debug-section').forEach(s => s.classList.remove('active'));
+                document.getElementById(`p${player}-${tabName}`).classList.add('active');
+            });
+        });
+
+        // ============================================================
+        // IFRAME & BATTLE MANAGEMENT
+        // ============================================================
+        
+        function isFrameReady(frame) {
+            try {
+                return frame.contentWindow && 
+                       frame.contentWindow.app && 
+                       frame.contentWindow.app.socket &&
+                       frame.contentWindow.app.socket.readyState === 1;
+            } catch(e) {
+                return false;
+            }
+        }
+
+        function sendBattleCommand(format, retries) {
+            retries = retries || 0;
+            const p1frame = document.getElementById('p1frame');
+            
+            if (isFrameReady(p1frame)) {
+                p1frame.contentWindow.app.send('/localbattle ' + format);
+                addLog(1, 'Battle started: ' + format, 'success');
+                addLog(2, 'Battle started: ' + format, 'success');
+                return true;
+            } else if (retries < 15) {
+                setTimeout(() => sendBattleCommand(format, retries + 1), 400);
+                if (retries === 0) {
+                    addLog(1, 'Connecting...', 'info');
+                    addLog(2, 'Connecting...', 'info');
+                }
+                return false;
+            } else {
+                addLog(1, 'Failed to start battle - not connected', 'error');
+                addLog(2, 'Failed to start battle - not connected', 'error');
+                return false;
+            }
+        }
+
+        function closeBattleRooms(frame) {
+            try {
+                if (frame.contentWindow && frame.contentWindow.app && frame.contentWindow.app.rooms) {
+                    for (var roomid in frame.contentWindow.app.rooms) {
+                        if (roomid.startsWith('battle-')) {
+                            frame.contentWindow.app.leaveRoom(roomid);
+                        }
+                    }
+                }
+            } catch(e) {}
+        }
+
+        // ============================================================
+        // LLM CONFIGURATION
+        // ============================================================
+
+        const llmConfig = { p1: null, p2: null };
+
+        function updateLLMConfig() {
+            const p1Val = document.getElementById('p1Select').value;
+            const p2Val = document.getElementById('p2Select').value;
+            
+            llmConfig.p1 = p1Val === 'human' ? null : p1Val;
+            llmConfig.p2 = p2Val === 'human' ? null : p2Val;
+            
+            // Update model name displays
+            document.getElementById('p1ModelName').textContent = p1Val === 'human' ? 'Human' : 
+                (p1Val === 'random' ? '🎲 Random AI' : '🤖 ' + p1Val.split(':')[1]);
+            document.getElementById('p2ModelName').textContent = p2Val === 'human' ? 'Human' : 
+                (p2Val === 'random' ? '🎲 Random AI' : '🤖 ' + p2Val.split(':')[1]);
+            
+            // Tell iframes
+            const p1frame = document.getElementById('p1frame');
+            const p2frame = document.getElementById('p2frame');
+            
+            try {
+                if (llmConfig.p1 && p1frame.contentWindow && p1frame.contentWindow.startLLMPlayer) {
+                    p1frame.contentWindow.startLLMPlayer(1, llmConfig.p1);
+                    addLog(1, `Set to: ${llmConfig.p1}`, 'info');
+                } else if (!llmConfig.p1 && p1frame.contentWindow && p1frame.contentWindow.stopLLMPlayer) {
+                    p1frame.contentWindow.stopLLMPlayer(1);
+                }
+            } catch(e) {}
+            
+            try {
+                if (llmConfig.p2 && p2frame.contentWindow && p2frame.contentWindow.startLLMPlayer) {
+                    p2frame.contentWindow.startLLMPlayer(2, llmConfig.p2);
+                    addLog(2, `Set to: ${llmConfig.p2}`, 'info');
+                } else if (!llmConfig.p2 && p2frame.contentWindow && p2frame.contentWindow.stopLLMPlayer) {
+                    p2frame.contentWindow.stopLLMPlayer(2);
+                }
+            } catch(e) {}
+        }
+        
+        // Periodic state refresh
+        setInterval(function() {
+            const p1frame = document.getElementById('p1frame');
+            const p2frame = document.getElementById('p2frame');
+            
+            [{ frame: p1frame, player: 1 }, { frame: p2frame, player: 2 }].forEach(({ frame, player }) => {
+                try {
+                    if (frame.contentWindow && frame.contentWindow.app && frame.contentWindow.app.rooms) {
+                        for (var roomid in frame.contentWindow.app.rooms) {
+                            if (roomid.startsWith('battle-')) {
+                                const room = frame.contentWindow.app.rooms[roomid];
+                                if (room.request && frame.contentWindow.LLMHarness) {
+                                    const state = frame.contentWindow.LLMHarness.extractBattleState(room);
+                                    updateGameState(player, state);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                } catch(e) {}
+            });
+        }, 2000);
+
+        // ============================================================
+        // EVENT HANDLERS
+        // ============================================================
+
+        document.getElementById('startBattle').addEventListener('click', function() {
+            const format = document.getElementById('formatSelect').value;
+            sendBattleCommand(format);
+            setTimeout(updateLLMConfig, 1500);
+        });
+
+        document.getElementById('newBattle').addEventListener('click', function() {
+            const format = document.getElementById('formatSelect').value;
+            closeBattleRooms(document.getElementById('p1frame'));
+            closeBattleRooms(document.getElementById('p2frame'));
+            
+            // Reset transcript panels
+            updateTranscript(1, {});
+            updateTranscript(2, {});
+            document.getElementById('p1-transcript').querySelector('.debug-text').innerHTML = '<span class="status">Starting new battle...</span>';
+            document.getElementById('p2-transcript').querySelector('.debug-text').innerHTML = '<span class="status">Starting new battle...</span>';
+            
+            setTimeout(() => {
+                sendBattleCommand(format);
+                setTimeout(updateLLMConfig, 1500);
+            }, 300);
+        });
+
+        document.getElementById('endBattle').addEventListener('click', function() {
+            closeBattleRooms(document.getElementById('p1frame'));
+            closeBattleRooms(document.getElementById('p2frame'));
+            addLog(1, 'Battle ended', 'info');
+            addLog(2, 'Battle ended', 'info');
+        });
+
+        document.getElementById('p1Select').addEventListener('change', updateLLMConfig);
+        document.getElementById('p2Select').addEventListener('change', updateLLMConfig);
+
+        // Initialize
+        addLog(1, 'Ready - select model and click Start', 'info');
+        addLog(2, 'Ready - select model and click Start', 'info');
+    </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+
+<title>Not Found - Pok&eacute;mon Showdown!</title>
+
+<link rel="stylesheet" href="//pokemonshowdown.com/style/global.css?v16" />
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-26211653-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-26211653-1');
+</script>
+<!-- End Google Analytics -->
+
+<style>
+	a {
+		color: #0073aa;
+	}
+	a:visited {
+		color: #8000aa;
+	}
+	.dark a {
+		color: #86cbeb;
+	}
+	.dark a:visited {
+		color: #d4a2e5;
+	}
+	.nav a:visited {
+		color: white;
+	}
+</style>
+
+<div class="body">
+
+	<header>
+		<div class="nav-wrapper"><ul class="nav">
+			<li><a class="button nav-first" href="//pokemonshowdown.com/"><img src="//pokemonshowdown.com/images/pokemonshowdownbeta.png" srcset="//pokemonshowdown.com/images/pokemonshowdownbeta.png 1x, //pokemonshowdown.com/images/pokemonshowdownbeta@2x.png 
